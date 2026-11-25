@@ -50,8 +50,23 @@
   }
 
   // ---- Scoring -------------------------------------------------------------
-  // 5 points per Pokémon in the right spot on the last try (max 50), plus a bonus for solving: 50, 42, 34, 26, 18 by try.
-  function score(correct, solved, tries) { return correct * 5 + (solved ? 50 - 8 * (tries - 1) : 0); }
+  // Every spot is worth points based on the try it was first placed correctly (and so locked in):
+  //   try 1: 10, try 2: 7, try 3: 5, try 4: 3.5, try 5: 2 — ten spots, so a perfect first try is 100.
+  // Spots never placed correctly are worth 0. Placing more spots early is worth much more than solving late.
+  var SLOT_POINTS = [10, 7, 5, 3.5, 2];
+  // oks: one array of 10 booleans per try (true = right spot on that try). Returns the per-try tallies and the total.
+  function scoreHistory(oks) {
+    var lockedAt = [], perTry = [];
+    oks.forEach(function () { perTry.push(0); });
+    for (var i = 0; i < N; i++) {
+      for (var t = 0; t < oks.length; t++) {
+        if (oks[t][i]) { lockedAt[i] = t; perTry[t]++; break; }
+      }
+    }
+    var total = 0;
+    perTry.forEach(function (n, t) { total += n * SLOT_POINTS[t]; });
+    return { total: Math.round(total), perTry: perTry, missed: N - perTry.reduce(function (a, b) { return a + b; }, 0) };
+  }
 
   function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } }
@@ -215,7 +230,7 @@
     $('message').textContent = n + ' of ' + N + ' in the right spot. Keep going!';
     render();
   }
-  function finalScore() { var c = lastCorrect(); return score(c.filter(Boolean).length, c.every(Boolean), history.length); }
+  function finalScore() { return scoreHistory(history.map(function (t) { return t.ok; })).total; }
   function shareText() {
     var rows = history.map(function (t) { return t.ok.map(function (x) { return x ? '🟩' : '⬛'; }).join(''); }).join('\n');
     return 'Pokémon Daily Sort #' + dayNumber(today) + ' (' + STATS[puz.stat] + ')\n' + finalScore() + '/100  ' + history.length + '/' + MAX_TRIES + '\n' + rows + '\n' +
@@ -237,6 +252,11 @@
     $('final').hidden = false;
     var s = finalScore(), solved = isSolved();
     $('score').textContent = s;
+    var sc = scoreHistory(history.map(function (t) { return t.ok; }));
+    var parts = [];
+    sc.perTry.forEach(function (n, t) { if (n) parts.push('Try ' + (t + 1) + ': ' + n + ' spot' + (n === 1 ? '' : 's') + ' × ' + SLOT_POINTS[t] + ' = ' + (n * SLOT_POINTS[t]) + ' pts'); });
+    if (sc.missed) parts.push(sc.missed + ' spot' + (sc.missed === 1 ? '' : 's') + ' never found = 0 pts');
+    $('scoreBreakdown').textContent = parts.join('\n');
     $('verdict').textContent = solved ? 'Solved in ' + history.length + (history.length === 1 ? ' try!' : ' tries!') : 'Not quite — the correct order is shown above.';
     var h = load(HIST_KEY) || {};
     if (h[today] === undefined) { h[today] = s; save(HIST_KEY, h); }
@@ -277,6 +297,6 @@
   if (history.length && (isSolved() || history.length >= MAX_TRIES)) { done = true; finish(); }
   else { if (history.length) submittedKey = orderKey(); render(); }
 
-  window.DailySort = { makePuzzle: makePuzzle, score: score, dateKey: dateKey, _puz: function () { return puz; },
+  window.DailySort = { makePuzzle: makePuzzle, score: scoreHistory, SLOT_POINTS: SLOT_POINTS, dateKey: dateKey, _puz: function () { return puz; },
     _order: function () { return order.map(function (p) { return p.name; }); }, _history: function () { return history; } };
 })();

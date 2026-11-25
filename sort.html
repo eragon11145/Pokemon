@@ -49,13 +49,14 @@
         <button type="button" id="submitBtn" class="primary">Lock in order</button>
         <span id="attempts" class="attempts"></span>
       </div>
-      <p class="bar-help">Drag a Pok&eacute;mon (or use its &#9650;/&#9660; buttons) to move it. After each try, Pok&eacute;mon in the right spot turn green and lock in place; the &ldquo;not&rdquo; numbers show spots you&rsquo;ve already tried for the others (red = it&rsquo;s sitting in one of them now).</p>
+      <p class="bar-help">Drag a Pok&eacute;mon (or use its &#9650;/&#9660; buttons) to move it. Each spot scores 10 points if you get it right on try 1, then 7, 5, 3.5 and 2 on later tries, so find as many as you can early. After each try, Pok&eacute;mon in the right spot turn green and lock in place; the &ldquo;not&rdquo; numbers show spots you&rsquo;ve already tried for the others (red = it&rsquo;s sitting in one of them now).</p>
     </section>
 
     <section id="final" hidden>
       <p class="score-label">Today&rsquo;s score</p>
       <p class="score"><span id="score">0</span><small>/100</small></p>
       <p id="verdict" class="verdict"> </p>
+      <pre id="scoreBreakdown" class="score-breakdown"></pre>
       <div class="share">
         <pre id="shareText"></pre>
         <button type="button" id="shareBtn" class="primary">Copy result</button>

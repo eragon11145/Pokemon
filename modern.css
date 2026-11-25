@@ -483,3 +483,5 @@ body:has(main.wide) .site-header { max-width: 860px; }
 .tried-chip { padding: 1px 6px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-weight: 700; font-variant-numeric: tabular-nums; }
 .tried-chip.repeat { background: var(--bad); border-color: var(--bad); color: #fff; }
 .sort-item.locked .grip { font-size: .85rem; }
+.score-breakdown { margin: 0 0 14px; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; font-family: inherit; font-size: .88rem; color: var(--muted); white-space: pre-wrap; text-align: center; }
+.score-breakdown:empty { display: none; }
