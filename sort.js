@@ -31,7 +31,9 @@
   // One stat (HP..Speed) and a direction; 10 Pokémon with ten different values so the order is never ambiguous.
   function makePuzzle(key) {
     var rand = mulberry32(hash('pokesort-daily-' + key));
-    var stat = Math.floor(rand() * 6), highFirst = rand() < 0.5;
+    var stat = Math.floor(rand() * 6);
+    rand(); // (this draw used to pick the direction; kept so each day's ten Pokémon stay the same)
+    var highFirst = true; // always highest at the top, lowest at the bottom
     var picks = [], used = {};
     var guard = 0;
     while (picks.length < N && guard++ < 10000) {
@@ -50,22 +52,26 @@
   }
 
   // ---- Scoring -------------------------------------------------------------
-  // Every spot is worth points based on the try it was first placed correctly (and so locked in):
-  //   try 1: 10, try 2: 7, try 3: 5, try 4: 3.5, try 5: 2 — ten spots, so a perfect first try is 100.
-  // Spots never placed correctly are worth 0. Placing more spots early is worth much more than solving late.
-  var SLOT_POINTS = [10, 7, 5, 3.5, 2];
-  // oks: one array of 10 booleans per try (true = right spot on that try). Returns the per-try tallies and the total.
+  // Solving in fewer tries always beats solving in more: each try-count has its own 20-point band, and
+  // partial credit can only move you around inside your band.
+  //   solved on try 1: 100      try 2: 80-99      try 3: 60-79      try 4: 40-59      try 5: 20-39      not solved: 0-19
+  // Position inside the band = "early credit": a spot found on try 1 counts fully, and a spot found on the
+  // final try counts nothing (spots found on tries in between count in proportion).
   function scoreHistory(oks) {
-    var lockedAt = [], perTry = [];
-    oks.forEach(function () { perTry.push(0); });
+    var n = oks.length, solved = n > 0 && oks[n - 1].every(Boolean);
+    var perTry = oks.map(function () { return 0; }), lockedAt = [];
     for (var i = 0; i < N; i++) {
-      for (var t = 0; t < oks.length; t++) {
-        if (oks[t][i]) { lockedAt[i] = t; perTry[t]++; break; }
-      }
+      for (var t = 0; t < n; t++) { if (oks[t][i]) { lockedAt[i] = t; perTry[t]++; break; } }
     }
-    var total = 0;
-    perTry.forEach(function (n, t) { total += n * SLOT_POINTS[t]; });
-    return { total: Math.round(total), perTry: perTry, missed: N - perTry.reduce(function (a, b) { return a + b; }, 0) };
+    var found = perTry.reduce(function (a, b) { return a + b; }, 0);
+    if (solved && n === 1) return { total: 100, perTry: perTry, missed: 0, solved: true, base: 100, early: 0, span: 0 };
+    // early credit in 0..1: sum over spots of (tries after the one it was found on) / (tries after the first), over 10
+    var denom = Math.max(1, (solved ? n : MAX_TRIES) - 1), credit = 0;
+    for (var s = 0; s < N; s++) if (lockedAt[s] !== undefined) credit += Math.max(0, ((solved ? n : MAX_TRIES) - 1 - lockedAt[s]) / denom);
+    var f = credit / N;
+    var base = solved ? 100 - 20 * (n - 1) : 0, width = 19; // solved bands: [base, base+19]
+    var total = Math.round(base + width * f);
+    return { total: total, perTry: perTry, missed: N - found, solved: solved, base: base, early: Math.round(width * f), span: width };
   }
 
   function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -78,7 +84,7 @@
   var history = [];                     // per try: array of 10 booleans (right spot?)
   var done = false, items = [];
   var saved = load(SAVE_KEY);
-  if (saved && saved.date === today && Array.isArray(saved.tries)) {
+  if (saved && saved.v === 2 && saved.date === today && Array.isArray(saved.tries)) {
     var byName = {}; POOL.forEach(function (p) { byName[p.name] = p; });
     var restored = (saved.order || []).map(function (n) { return byName[n]; });
     if (restored.length === N && restored.every(Boolean)) order = restored;
@@ -87,7 +93,7 @@
       return t && Array.isArray(t.ok) ? { ok: t.ok, order: Array.isArray(t.order) ? t.order : null } : null;
     }).filter(Boolean).slice(0, MAX_TRIES);
   }
-  function persist() { save(SAVE_KEY, { date: today, order: order.map(function (p) { return p.name; }), tries: history }); }
+  function persist() { save(SAVE_KEY, { v: 2, date: today, order: order.map(function (p) { return p.name; }), tries: history }); }
   function correctMap(ord) { return ord.map(function (p, i) { return p === puz.solution[i]; }); }
   function lastCorrect() { return history.length ? history[history.length - 1].ok : null; }
   // A Pokémon that was in the right spot on the last submit is locked there for good.
@@ -254,8 +260,11 @@
     $('score').textContent = s;
     var sc = scoreHistory(history.map(function (t) { return t.ok; }));
     var parts = [];
-    sc.perTry.forEach(function (n, t) { if (n) parts.push('Try ' + (t + 1) + ': ' + n + ' spot' + (n === 1 ? '' : 's') + ' × ' + SLOT_POINTS[t] + ' = ' + (n * SLOT_POINTS[t]) + ' pts'); });
-    if (sc.missed) parts.push(sc.missed + ' spot' + (sc.missed === 1 ? '' : 's') + ' never found = 0 pts');
+    parts.push(sc.solved ? 'Solved on try ' + history.length + ': base ' + sc.base : 'Not solved: base 0');
+    if (!(sc.solved && history.length === 1)) parts.push('Spots found early: +' + sc.early + ' (up to +' + sc.span + ')');
+    var found = [];
+    sc.perTry.forEach(function (n, t) { if (n) found.push('try ' + (t + 1) + ': ' + n); });
+    parts.push('Spots found per try — ' + found.join(', ') + (sc.missed ? ' (' + sc.missed + ' never found)' : ''));
     $('scoreBreakdown').textContent = parts.join('\n');
     $('verdict').textContent = solved ? 'Solved in ' + history.length + (history.length === 1 ? ' try!' : ' tries!') : 'Not quite — the correct order is shown above.';
     var h = load(HIST_KEY) || {};
@@ -289,14 +298,14 @@
   // ---- Start ---------------------------------------------------------------
   $('dayLabel').textContent = 'Daily Sort #' + dayNumber(today) + ' · ' + today;
   $('lede').textContent = 'Ten Pokémon, one stat: put them in order by base ' + STATS[puz.stat] + '. Everyone gets the same ten today.';
-  $('topEnd').textContent = puz.highFirst ? '▲ Highest ' + STATS[puz.stat] + ' at the top' : '▲ Lowest ' + STATS[puz.stat] + ' at the top';
-  $('bottomEnd').textContent = puz.highFirst ? '▼ Lowest at the bottom' : '▼ Highest at the bottom';
+  $('topEnd').textContent = '▲ Highest ' + STATS[puz.stat] + ' at the top';
+  $('bottomEnd').textContent = '▼ Lowest at the bottom';
   build();
   $('submitBtn').addEventListener('click', submit);
   $('shareBtn').addEventListener('click', copyShare);
   if (history.length && (isSolved() || history.length >= MAX_TRIES)) { done = true; finish(); }
   else { if (history.length) submittedKey = orderKey(); render(); }
 
-  window.DailySort = { makePuzzle: makePuzzle, score: scoreHistory, SLOT_POINTS: SLOT_POINTS, dateKey: dateKey, _puz: function () { return puz; },
+  window.DailySort = { makePuzzle: makePuzzle, score: scoreHistory, dateKey: dateKey, _puz: function () { return puz; },
     _order: function () { return order.map(function (p) { return p.name; }); }, _history: function () { return history; } };
 })();
