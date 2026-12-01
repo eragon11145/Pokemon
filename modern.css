@@ -500,3 +500,4 @@ body:has(main.wide) .site-header { max-width: 860px; }
 .answer-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
 .answer-card .mini { color: var(--muted); font-size: .8rem; }
 .trivia-reveal { margin: 14px 0 0; }
+.credits { font-size: .8rem; color: var(--muted); margin: 4px 0 0; }

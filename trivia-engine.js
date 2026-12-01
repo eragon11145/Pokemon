@@ -32,6 +32,12 @@
   function create(cfg) {
     var data = cfg.data, pool = cfg.pool;
     var moves = data.moves.map(function (m) { return { name: m[0], type: m[1], cat: m[2], bp: m[3] }; });
+    // Signature abilities/moves give the answer away, so they are kept out of questions:
+    // anything held by fewer than `min` Pokémon, plus the starter/weather/terrain-setter abilities.
+    var GATE = { easy: { min: 3 }, medium: { min: 8 }, hard: { min: 8 } };
+    var BLOCKED_ABILITIES = ['Blaze', 'Overgrow', 'Torrent', 'Drought', 'Drizzle', 'Sand Stream', 'Snow Warning', 'Desolate Land', 'Primordial Sea',
+      'Delta Stream', 'Orichalcum Pulse', 'Hadron Engine', 'Electric Surge', 'Grassy Surge', 'Psychic Surge', 'Misty Surge'];
+    var gate = GATE.medium;
     var moveIndex = {};
     moves.forEach(function (m, i) { moveIndex[m.name] = i; });
     var abilities = data.abilities;
@@ -104,7 +110,7 @@
       for (i = 0; i < moves.length; i++) {
         if (!(bits[i >> 3] >> (i & 7) & 1)) continue;
         var n = sc.moveCount[i];
-        if (n < 1 || n > sc.idx.length * 0.5) continue; // skip things almost everyone learns
+        if (n < gate.min || n > sc.idx.length * 0.5) continue; // skip signature moves and things almost everyone learns
         list.push(i); w.push(1 / Math.pow(n, 0.9));
       }
       if (!list.length) return null;
@@ -112,10 +118,11 @@
       return { kind: 'move', group: 'that', label: 'learns ' + moves[m].name, verb: 'learns', obj: moves[m].name, phrase: 'learns ' + moves[m].name, test: function (j) { return learns(j, scope, m); } };
     }
     function abilityClause(seed, rand) {
-      if (!seed.abil.length) return null;
-      var sc = arguments[2], i;
-      var w = seed.abil.map(function (a) { return 1 / Math.pow(Math.max(1, sc.abilCount[a]), 0.7); });
-      var a = pickW(seed.abil, w, rand);
+      var sc = arguments[2];
+      var allowed = seed.abil.filter(function (a) { return sc.abilCount[a] >= gate.min && BLOCKED_ABILITIES.indexOf(abilities[a]) === -1; });
+      if (!allowed.length) return null;
+      var w = allowed.map(function (a) { return 1 / Math.pow(Math.max(1, sc.abilCount[a]), 0.7); });
+      var a = pickW(allowed, w, rand);
       var isHidden = seed.hid.indexOf(a) !== -1 && seed.reg.indexOf(a) === -1;
       var name = abilities[a];
       if (isHidden && rand() < 0.5) {
@@ -168,7 +175,7 @@
       gen: function (seed) { return genClause(seed); },
       power: function (seed, sc, rand) { return powerClause(seed, sc, rand); }
     };
-    var KIND_WEIGHT = { type: 3, move: 3.2, ability: 2.2, bst: 1, stat: 1, gen: 0.9, power: 0.9 };
+    var KIND_WEIGHT = { type: 3.5, move: 3.5, ability: 2, bst: 1, stat: 1, gen: 0.3, power: 0.45 };
 
     function matching(sc, clauses, skip) {
       var out = [];
@@ -205,49 +212,61 @@
 
     function hintsFor(q, answers) {
       var a = mons[answers[Math.floor(q._rand() * answers.length)]];
+      var typeText = a.types.length === 2 ? a.types.join('/') : 'pure ' + a.types[0];
       return [
-        answers.length === 1 ? 'There is exactly one correct answer.' : 'There are ' + answers.length + ' correct answers.',
         'One answer was introduced in Generation ' + a.gen + '.',
-        'One answer starts with “' + a.name.replace(/^(Mega|Alolan|Galarian|Hisuian|Paldean|Primal) /, '$1 ').charAt(0) + '”' +
-          (a.types.length ? ' and is ' + (a.types.length === 2 ? a.types.join('/') : 'pure ' + a.types[0]) + '-type.' : '.')
+        'One answer is ' + typeText + '-type.',
+        'One answer starts with “' + a.name.charAt(0) + '”.'
       ];
+    }
+
+    // Build a clause list one clause at a time, stopping as soon as the matching set is the right size, so a question that is
+    // already narrow enough (say, type + move) never carries extra baggage. Each clause must strictly shrink the set.
+    // lo/hi = acceptable size of the matching set. Returns { clauses, set } or null.
+    function build(sc, seed, rand, o) {
+      var clauses = [], used = {}, cur = sc.idx, pre = o.pre || [];
+      for (var p = 0; p < pre.length; p++) { // forced clauses
+        if (!pre[p]) return null;
+        clauses.push(pre[p]); used[pre[p].kind] = true;
+      }
+      if (clauses.length) { cur = matching(sc, clauses); if (cur.length < o.lo) return null; }
+      while (true) {
+        if (clauses.length && cur.length >= o.lo && cur.length <= o.hi) return { clauses: clauses, set: cur };
+        if (clauses.length >= o.max) return null;
+        var added = false;
+        for (var t = 0; t < 14 && !added; t++) {
+          var kinds = o.kinds.filter(function (k) { return !used[k] && !(k === 'bst' && used.stat) && !(k === 'stat' && used.bst); });
+          if (!kinds.length) return null;
+          var k = pickW(kinds, kinds.map(function (x) { return KIND_WEIGHT[x]; }), rand);
+          var c = BUILDERS[k](seed, sc, rand);
+          if (!c) { used['_x' + k] = true; continue; }
+          var next = matching(sc, clauses.concat([c]));
+          if (next.length >= cur.length || next.length < o.lo) continue; // must shrink, and not overshoot
+          clauses.push(c); used[k] = true; cur = next; added = true;
+        }
+        if (!added) return null;
+      }
+    }
+    function allNeeded(sc, clauses, size) {
+      for (var c = 0; c < clauses.length; c++) if (matching(sc, clauses, c).length === size) return false;
+      return true;
     }
 
     // ---- "Name a Pokémon ..." ---------------------------------------------
     function genName(sc, diff, kind, rand, avoid) {
       var cf = CONFIG[diff];
-      for (var attempt = 0; attempt < 600; attempt++) {
+      for (var attempt = 0; attempt < 800; attempt++) {
         var seedIdx = sc.idx[Math.floor(rand() * sc.idx.length)];
         if (avoid && avoid.indexOf(seedIdx) !== -1) continue;
         var seed = mons[seedIdx];
-        var n = ri(rand, cf.clauses[0], cf.clauses[1]);
-        var used = {}, clauses = [], tries = 0;
-        if (kind === 'combo') {
-          var ab = BUILDERS.ability(seed, sc, rand), mv = BUILDERS.move(seed, sc, rand);
-          if (!ab || !mv) continue;
-          clauses.push(ab, mv); used.ability = used.move = true;
-          n = Math.max(n, 2);
-        }
-        while (clauses.length < n && tries++ < 20) {
-          var kinds = Object.keys(KIND_WEIGHT).filter(function (k) { return !used[k]; });
-          var k = pickW(kinds, kinds.map(function (x) { return KIND_WEIGHT[x]; }), rand);
-          // only one of bst / stat so the question doesn't read like a spreadsheet
-          if ((k === 'bst' && (used.stat || false)) || (k === 'stat' && used.bst)) continue;
-          var c = BUILDERS[k](seed, sc, rand);
-          if (!c) continue;
-          used[k] = true; clauses.push(c);
-        }
-        if (clauses.length < cf.clauses[0]) continue;
-        var answers = matching(sc, clauses);
-        if (answers.length < cf.answers[0] || answers.length > cf.answers[1]) continue;
-        // every clause must matter
-        var needed = true;
-        for (var c2 = 0; c2 < clauses.length; c2++) if (matching(sc, clauses, c2).length === answers.length) { needed = false; break; }
-        if (!needed) continue;
-        var desc = describe(clauses), lead;
-        if (answers.length === 1) lead = 'Name the only ' + desc + '.';
-        else lead = 'Name ' + article(desc) + ' ' + desc + '.';
-        return { type: 'name', text: lead, clauses: clauses, answers: answers, seed: seedIdx };
+        // BST / single-stat limits are a last resort: only the later attempts may use them
+        var kinds = ['type', 'move', 'ability', 'gen', 'power'].concat(attempt >= 400 ? ['bst', 'stat'] : []);
+        var pre = kind === 'combo' ? [BUILDERS.ability(seed, sc, rand), BUILDERS.move(seed, sc, rand)] : [];
+        var r = build(sc, seed, rand, { lo: cf.answers[0], hi: cf.answers[1], max: cf.clauses[1] + (kind === 'combo' ? 1 : 0), kinds: kinds, pre: pre });
+        if (!r || !allNeeded(sc, r.clauses, r.set.length)) continue;
+        var desc = describe(r.clauses);
+        var lead = r.set.length === 1 ? 'Name the only ' + desc + '.' : 'Name ' + article(desc) + ' ' + desc + '.';
+        return { type: 'name', text: lead, clauses: r.clauses, answers: r.set, seed: seedIdx };
       }
       return null;
     }
@@ -255,24 +274,13 @@
     // ---- Superlatives ------------------------------------------------------
     function genSuper(sc, diff, rand, avoid) {
       var cf = CONFIG[diff];
-      for (var attempt = 0; attempt < 600; attempt++) {
+      for (var attempt = 0; attempt < 800; attempt++) {
         var seedIdx = sc.idx[Math.floor(rand() * sc.idx.length)], seed = mons[seedIdx];
-        var n = ri(rand, cf.superClauses[0], cf.superClauses[1]);
-        var used = {}, clauses = [], tries = 0;
-        while (clauses.length < n && tries++ < 20) {
-          var kinds = ['type', 'move', 'ability', 'gen', 'power'].filter(function (k) { return !used[k]; });
-          var k = pickW(kinds, kinds.map(function (x) { return KIND_WEIGHT[x]; }), rand);
-          var c = BUILDERS[k](seed, sc, rand);
-          if (!c) continue;
-          used[k] = true; clauses.push(c);
-        }
-        if (clauses.length < n) continue;
-        var pop = matching(sc, clauses);
-        if (pop.length < cf.pop[0] || pop.length > cf.pop[1]) continue;
-        for (var c2 = 0, ok = true; c2 < clauses.length; c2++) if (matching(sc, clauses, c2).length === pop.length) { ok = false; break; }
-        if (!ok) continue;
+        var r = build(sc, seed, rand, { lo: cf.pop[0], hi: cf.pop[1], max: cf.superClauses[1], kinds: ['type', 'move', 'ability', 'gen', 'power'] });
+        if (!r || !allNeeded(sc, r.clauses, r.set.length)) continue;
+        var pop = r.set, clauses = r.clauses;
         var stat = ri(rand, 0, 6), high = rand() < 0.65; // 6 = base stat total
-        function val(i) { return stat === 6 ? mons[i].bst : mons[i].stats[stat]; }
+        var val = function (i) { return stat === 6 ? mons[i].bst : mons[i].stats[stat]; };
         var best = val(pop[0]);
         pop.forEach(function (i) { best = high ? Math.max(best, val(i)) : Math.min(best, val(i)); });
         var answers = pop.filter(function (i) { return val(i) === best; });
@@ -293,6 +301,7 @@
       var diff = CONFIG[opts.difficulty] ? opts.difficulty : 'medium';
       var kind = opts.kind || 'any';
       var sc = getScope(opts.scope === 'gen9' ? 'gen9' : 'all', !!opts.megas);
+      gate = GATE[diff];
       for (var round = 0; round < 6; round++) {
         var want = kind === 'any' ? (rand() < 0.7 ? 'name' : 'super') : kind;
         var q = want === 'super' ? genSuper(sc, diff, rand, opts.avoid) : genName(sc, diff, want === 'combo' ? 'combo' : 'name', rand, opts.avoid);
