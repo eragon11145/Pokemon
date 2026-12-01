@@ -16,9 +16,9 @@
 
   var CONFIG = {
     //            clauses   answer-count range            population range for superlatives
-    easy:   { clauses: [1, 2], answers: [6, 40], pop: [25, 400], superClauses: [1, 1] },
-    medium: { clauses: [2, 3], answers: [2, 8], pop: [8, 24], superClauses: [1, 2] },
-    hard:   { clauses: [2, 4], answers: [1, 2], pop: [4, 12], superClauses: [2, 2] }
+    easy:   { pairChance: 0.5, clauses: [1, 2], answers: [6, 40], pop: [25, 400], superClauses: [1, 1] },
+    medium: { pairChance: 0.7, clauses: [2, 3], answers: [2, 8], pop: [8, 24], superClauses: [1, 2] },
+    hard:   { pairChance: 0.75, clauses: [2, 4], answers: [1, 2], pop: [4, 12], superClauses: [2, 2] }
   };
 
   function b64decode(s) {
@@ -34,7 +34,7 @@
     var moves = data.moves.map(function (m) { return { name: m[0], type: m[1], cat: m[2], bp: m[3] }; });
     // Signature abilities/moves give the answer away, so they are kept out of questions:
     // anything held by fewer than `min` Pokémon, plus the starter/weather/terrain-setter abilities.
-    var GATE = { easy: { min: 3 }, medium: { min: 8 }, hard: { min: 8 } };
+    var GATE = { easy: { min: 3, moveLines: false }, medium: { min: 8, moveLines: true }, hard: { min: 8, moveLines: true } };
     var BLOCKED_ABILITIES = ['Blaze', 'Overgrow', 'Torrent', 'Drought', 'Drizzle', 'Sand Stream', 'Snow Warning', 'Desolate Land', 'Primordial Sea',
       'Delta Stream', 'Orichalcum Pulse', 'Hadron Engine', 'Electric Surge', 'Grassy Surge', 'Psychic Surge', 'Misty Surge'];
     var gate = GATE.medium;
@@ -51,7 +51,7 @@
       var bitsAll = b64decode(d[2]), bitsG9 = b64decode(d[3]);
       var nG9 = 0; for (var k = 0; k < bitsG9.length; k++) if (bitsG9[k]) nG9++;
       return { name: p.name, gen: p.gen, stats: stats, bst: bst, types: p.types || [], isForm: !!p.isForm, mega: isMega(p.name),
-        reg: reg, hid: hid, abil: reg.concat(hid), bits: { all: bitsAll, gen9: bitsG9 }, inGen9: nG9 > 0 };
+        reg: reg, hid: hid, abil: reg.concat(hid), line: d[4], bits: { all: bitsAll, gen9: bitsG9 }, inGen9: nG9 > 0 };
     });
     function learns(i, scope, m) { var b = mons[i].bits[scope]; return !!(b[m >> 3] >> (m & 7) & 1); }
 
@@ -73,7 +73,15 @@
         for (var k = 0; k < moves.length; k++) if (bits[k >> 3] >> (k & 7) & 1) moveCount[k]++;
         m.abil.forEach(function (a) { abilCount[a]++; });
       });
-      var s = { key: key, scope: scope, idx: idx, moveCount: moveCount, abilCount: abilCount, powerLists: {} };
+      // Is this move/ability found in more than one evolution line? (Signature ones belong to a single line.)
+      var moveLine = new Array(moves.length).fill(-1), moveMulti = new Array(moves.length).fill(false);
+      var abilLine = new Array(abilities.length).fill(-1), abilMulti = new Array(abilities.length).fill(false);
+      idx.forEach(function (i) {
+        var m = mons[i], bits = m.bits[scope];
+        for (var k = 0; k < moves.length; k++) if (bits[k >> 3] >> (k & 7) & 1) { if (moveLine[k] === -1) moveLine[k] = m.line; else if (moveLine[k] !== m.line) moveMulti[k] = true; }
+        m.abil.forEach(function (a) { if (abilLine[a] === -1) abilLine[a] = m.line; else if (abilLine[a] !== m.line) abilMulti[a] = true; });
+      });
+      var s = { key: key, scope: scope, idx: idx, moveCount: moveCount, abilCount: abilCount, moveMulti: moveMulti, abilMulti: abilMulti, powerLists: {} };
       scopes[key] = s;
       return s;
     }
@@ -90,14 +98,10 @@
 
     // ---- Clauses -----------------------------------------------------------
     // Each clause: { kind, label (short, for feedback), group, phrase, test(i) }
+    // Single types only (an exact dual type like Fire/Flying narrows things down too much); "pure" mono-types are still allowed.
     function typeClause(seed, rand) {
-      var t = seed.types, r = rand(), ty;
-      if (t.length === 2 && r < 0.3) {
-        return { kind: 'type', group: 'type', label: t[0] + '/' + t[1] + ' type', noun: t[0] + '/' + t[1], test: function (i) {
-          var x = mons[i].types; return x.length === 2 && ((x[0] === t[0] && x[1] === t[1]) || (x[0] === t[1] && x[1] === t[0]));
-        } };
-      }
-      if (t.length === 1 && r < 0.25) {
+      var t = seed.types, ty;
+      if (t.length === 1 && rand() < 0.2) {
         return { kind: 'type', group: 'type', label: 'pure ' + t[0] + ' type', noun: 'pure ' + t[0] + '-type', test: function (i) {
           var x = mons[i].types; return x.length === 1 && x[0] === t[0];
         } };
@@ -110,7 +114,8 @@
       for (i = 0; i < moves.length; i++) {
         if (!(bits[i >> 3] >> (i & 7) & 1)) continue;
         var n = sc.moveCount[i];
-        if (n < gate.min || n > sc.idx.length * 0.5) continue; // skip signature moves and things almost everyone learns
+        if (n < gate.min || n > sc.idx.length * 0.5) continue; // skip rare moves and things almost everyone learns
+        if (gate.moveLines && !sc.moveMulti[i]) continue;     // skip moves only one evolution line can learn
         list.push(i); w.push(1 / Math.pow(n, 0.9));
       }
       if (!list.length) return null;
@@ -119,7 +124,7 @@
     }
     function abilityClause(seed, rand) {
       var sc = arguments[2];
-      var allowed = seed.abil.filter(function (a) { return sc.abilCount[a] >= gate.min && BLOCKED_ABILITIES.indexOf(abilities[a]) === -1; });
+      var allowed = seed.abil.filter(function (a) { return sc.abilCount[a] >= gate.min && sc.abilMulti[a] && BLOCKED_ABILITIES.indexOf(abilities[a]) === -1; });
       if (!allowed.length) return null;
       var w = allowed.map(function (a) { return 1 / Math.pow(Math.max(1, sc.abilCount[a]), 0.7); });
       var a = pickW(allowed, w, rand);
@@ -261,7 +266,18 @@
         var seed = mons[seedIdx];
         // BST / single-stat limits are a last resort: only the later attempts may use them
         var kinds = ['type', 'move', 'ability', 'gen', 'power'].concat(attempt >= 400 ? ['bst', 'stat'] : []);
-        var pre = kind === 'combo' ? [BUILDERS.ability(seed, sc, rand), BUILDERS.move(seed, sc, rand)] : [];
+        var pre = [];
+        if (kind === 'combo') pre = [BUILDERS.ability(seed, sc, rand), BUILDERS.move(seed, sc, rand)];
+        else if (rand() < cf.pairChance) { // the classic "type that learns move" pairing: try several moves, keep one that already fits the answer range
+          var ty = BUILDERS.type(seed, sc, rand);
+          for (var pt = 0; pt < 14; pt++) {
+            var mv = BUILDERS.move(seed, sc, rand);
+            if (!mv) break;
+            pre = [ty, mv];
+            var sz = matching(sc, pre).length;
+            if (sz >= cf.answers[0] && sz <= cf.answers[1]) break;
+          }
+        }
         var r = build(sc, seed, rand, { lo: cf.answers[0], hi: cf.answers[1], max: cf.clauses[1] + (kind === 'combo' ? 1 : 0), kinds: kinds, pre: pre });
         if (!r || !allNeeded(sc, r.clauses, r.set.length)) continue;
         var desc = describe(r.clauses);
