@@ -485,3 +485,18 @@ body:has(main.wide) .site-header { max-width: 860px; }
 .sort-item.locked .grip { font-size: .85rem; }
 .score-breakdown { margin: 0 0 14px; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; font-family: inherit; font-size: .88rem; color: var(--muted); white-space: pre-wrap; text-align: center; }
 .score-breakdown:empty { display: none; }
+
+/* ---- Pokemon trivia ---- */
+.trivia-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin: 0 0 14px; }
+.trivia-card .question { margin: 0 0 8px; font-size: 1.25rem; line-height: 1.35; }
+.hint-line { margin: 0 0 6px; color: var(--accent); font-weight: 700; }
+.checks { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.check-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .88rem; }
+.check-chip { padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; }
+.check-chip.ok { border-color: var(--good); background: color-mix(in srgb, var(--good) 22%, var(--surface)); }
+.check-chip.no { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, var(--surface)); }
+.check-extra { color: var(--muted); }
+.answer-cards { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.answer-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.answer-card .mini { color: var(--muted); font-size: .8rem; }
+.trivia-reveal { margin: 14px 0 0; }

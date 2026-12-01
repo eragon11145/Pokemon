@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pokemon Trivia</title>
+  <!-- theme.js swaps this between modern.css (default) and style.css (the original look) -->
+  <link id="theme-css" href="modern.css" rel="stylesheet" type="text/css" />
+  <script src="theme.js"></script>
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+  <link rel="manifest" href="/site.webmanifest">
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="dropdown">
+      <button class="dropbtn" type="button">This Project</button>
+      <div class="dropdown-content">
+        <a href="index.html">Pokemon Stat Game</a>
+        <a href="compare.html">Comparison Game</a>
+        <a href="guess.html">Match the Pokemon with the Stat!</a>
+        <a href="https://eragon11145.github.io/Wordle-Answers/">Wordle Answers [RETIRED]</a>
+        <a href="https://eragon11145.github.io/Teams/">VGC Randomizer</a>
+        <a href="Competitive.html">Timed Mode!</a>
+        <a href="daily.html">Daily Challenge</a>
+        <a href="sort.html">Daily Sort</a>
+        <a href="dou.html">Damage Game: DOU</a>
+        <a href="trivia.html">Pokemon Trivia</a>
+        <a href="calculator.html">Stat Calculator</a>
+        <a href="reversecalculator.html">IV Calculator</a>
+      </div>
+    </div>
+    <button id="themeToggle" class="theme-toggle" type="button">Switch to classic style</button>
+  </header>
+
+  <main>
+    <span class="eyebrow" id="kindLabel">Pok&eacute;mon Trivia</span>
+    <h1>Pokemon Trivia</h1>
+    <p class="lede">Questions that cross type, ability, base stats and movepools. Hit New Question to start!</p>
+
+    <section class="options" aria-label="Trivia options">
+      <label class="opt"><span>Difficulty:</span>
+        <select id="difficulty">
+          <option value="easy">Easy (lots of answers)</option>
+          <option value="medium" selected>Medium</option>
+          <option value="hard">Hard (one or two answers)</option>
+        </select>
+      </label>
+      <label class="opt"><span>Questions:</span>
+        <select id="kind">
+          <option value="any" selected>Mixed</option>
+          <option value="name">Name a Pok&eacute;mon that&hellip;</option>
+          <option value="combo">Ability + move combos</option>
+          <option value="super">Highest / lowest stat</option>
+        </select>
+      </label>
+      <label class="opt"><span>Movepools:</span>
+        <select id="scope">
+          <option value="all" selected>National Dex (any generation)</option>
+          <option value="gen9">Gen 9 only</option>
+        </select>
+      </label>
+      <label class="opt"><input type="checkbox" id="megas"><span>Include Megas &amp; Primals?</span></label>
+    </section>
+
+    <section id="card" class="trivia-card" hidden>
+      <h2 id="question" class="question"> </h2>
+      <p id="hintLine" class="hint-line"> </p>
+      <ul id="checks" class="checks" aria-live="polite"></ul>
+    </section>
+
+    <section class="feedback" aria-live="polite">
+      <p id="message"> </p>
+      <p id="statLine" class="stat-line"> </p>
+    </section>
+
+    <section class="controls" id="controls">
+      <button type="button" id="btnNew" class="primary">New Question</button>
+      <input type="text" id="answer" placeholder="Type a Pokemon..." autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">
+      <button type="button" id="btnGo">Go!</button>
+      <button type="button" id="btnHint">Hint</button>
+      <button type="button" id="btnAnswer">Give Up</button>
+    </section>
+
+    <section id="reveal" hidden>
+      <h3 id="revealTitle" class="trivia-reveal"> </h3>
+      <ul id="answerCards" class="answer-cards"></ul>
+    </section>
+
+    <footer>
+      <p>Created by eragon11145 (Ben Flitcroft). Movepools and abilities come from the <a href="https://github.com/pkmn/ps">@pkmn</a> data (Pok&eacute;mon Showdown). Still a work in progress, contact me if you notice any bugs! (eragon11145 on discord, twitter, or youtube) </p>
+    </footer>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="types.js"></script>
+  <script src="pokecore.js"></script>
+  <script src="trivia-data.js"></script>
+  <script src="trivia-engine.js"></script>
+  <script src="trivia.js"></script>
+</body>
+
+</html>
