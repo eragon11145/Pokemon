@@ -277,7 +277,7 @@
     $('statBest').textContent = Math.max.apply(null, scores);
     $('statStreak').textContent = streak;
     $('shareText').textContent = shareText();
-    tick();
+    tick();    if (window.Statdle) window.Statdle.refresh();
   }
 
   var timer = null;

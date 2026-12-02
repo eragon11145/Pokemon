@@ -501,3 +501,29 @@ body:has(main.wide) .site-header { max-width: 860px; }
 .answer-card .mini { color: var(--muted); font-size: .8rem; }
 .trivia-reveal { margin: 14px 0 0; }
 .credits { font-size: .8rem; color: var(--muted); margin: 4px 0 0; }
+
+/* ---- Daily guess ---- */
+.clue-count { margin: 0 0 10px; font-weight: 700; color: var(--accent); }
+.clue-rows { display: grid; gap: 8px; margin: 12px 0; }
+.clue-row { display: flex; align-items: center; gap: 12px; }
+.clue-label { width: 5.5rem; color: var(--muted); font-weight: 700; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.clue-chip { padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); font-weight: 700; }
+
+/* ---- Statdle ---- */
+.statdle-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; font-size: .85rem; }
+.statdle-strip a { text-decoration: none; }
+.sd-title { font-weight: 800; color: var(--accent); margin-right: 4px; }
+.sd-chip { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-weight: 700; }
+.sd-chip.done { border-color: var(--good); color: var(--text); background: color-mix(in srgb, var(--good) 20%, var(--surface)); }
+.sd-chip.here { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sd-total, .sd-next { margin-left: auto; padding: 3px 12px; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-weight: 800; }
+.sd-hero { text-align: center; }
+.sd-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 14px 0; }
+.sd-card { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }
+.sd-card.done { border-color: var(--good); }
+.sd-card .mini { color: var(--muted); font-size: .85rem; }
+.sd-score { font-weight: 800; font-size: 1.1rem; margin: 4px 0 6px; }
+.btn { display: inline-block; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 700; text-decoration: none; text-align: center; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.sd-go { display: block; margin: 0 0 14px; font-size: 1.05rem; }

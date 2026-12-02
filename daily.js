@@ -55,9 +55,7 @@
 
   // 100% for an exact guess, dropping linearly to 0% when you are off by the stat's whole value.
   function accuracy(guess, actual) {
-    var k = 15; // prevents low stats from blowing up the error ratio
-    var error = Math.abs(guess - actual) / (actual + k);
-    return Math.max(0, 1 - error) * 100;
+    return Math.max(0, 1 - Math.abs(guess - actual) / actual) * 100;
   }
   function average(list) { return list.reduce(function (a, b) { return a + b; }, 0) / list.length; }
   function tier(pct) { return pct >= 90 ? '🟩' : pct >= 70 ? '🟨' : pct >= 40 ? '🟧' : '🟥'; }
@@ -122,7 +120,7 @@
     $('reveal').hidden = false;
     $('round').textContent = 'Round ' + (i + 1) + ' of 6';
     $('revealText').textContent = puzzle[i].name + "'s " + STATS[i] + ' is ' + actual + '.';
-    $('revealGuess').textContent = 'You guessed ' + guess + ' — you scored ' + Math.round(pct);
+    $('revealGuess').textContent = 'You guessed ' + guess + ' — ' + Math.round(pct) + '% accurate';
     $('revealGuess').className = tierClass(pct);
     var bar = $('revealBar');
     bar.className = BAR_IDS[i];
@@ -181,7 +179,7 @@
       body.appendChild(tr);
     });
     $('shareText').textContent = shareText();
-    tick();
+    tick();    if (window.Statdle) window.Statdle.refresh();
   }
 
   // ---- Countdown to the next puzzle (and reload when the date rolls over) --
