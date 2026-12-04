@@ -278,6 +278,7 @@
     $('statStreak').textContent = streak;
     $('shareText').textContent = shareText();
     tick();    if (window.Statdle) window.Statdle.refresh();
+    if (window.Percentile) window.Percentile.refresh();
   }
 
   var timer = null;

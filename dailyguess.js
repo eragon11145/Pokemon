@@ -151,6 +151,7 @@
     $('shareText').textContent = shareText();
     tick();
     if (window.Statdle) window.Statdle.refresh();
+    if (window.Percentile) window.Percentile.refresh();
   }
   function copyShare() {
     var btn = $('shareBtn');

@@ -84,6 +84,7 @@
     total.appendChild(el('p', 'score-label', c === null ? 'Finish all three to get today’s Statdle score' : 'Today’s Statdle score'));
     var big = el('p', 'score'); big.appendChild(el('span', '', c === null ? '–' : String(c))); big.appendChild(el('small', '', '/100'));
     total.appendChild(big);
+    var tp = el('p', 'percentile'); tp.setAttribute('data-pct-game', 'statdle'); total.appendChild(tp);
     root.appendChild(total);
 
     var cards = el('div', 'sd-cards');
@@ -93,6 +94,7 @@
       card.appendChild(el('strong', '', g.name));
       card.appendChild(el('span', 'mini', g.blurb));
       card.appendChild(el('span', 'sd-score', s[i] === null ? 'Not played yet' : s[i] + '/100'));
+      var cp = el('span', 'percentile small'); cp.setAttribute('data-pct-game', g.id); card.appendChild(cp);
       var play = link(s[i] === null ? 'Play' : 'View result', g.href, s[i] === null && !first ? 'btn primary' : 'btn');
       if (s[i] === null && !first) first = g;
       card.appendChild(play);
@@ -122,6 +124,7 @@
     });
     root.appendChild(hist);
     root.appendChild(el('p', 'bar-help', 'Your Statdle score is the average of your three daily scores. A day counts toward your streak once all three are finished.'));
+    if (window.Percentile) window.Percentile.refresh();
   }
 
   function refresh() { if (current === 'hub') renderHub(); else renderStrip(); }

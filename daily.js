@@ -53,9 +53,11 @@
     return picks.map(function (i) { return POOL[i]; }); // index n is asked about stat n
   }
 
-  // 100% for an exact guess, dropping linearly to 0% when you are off by the stat's whole value.
+  // 100% for an exact guess, dropping linearly to 0% when you are off by (stat + 40).
+  // The +40 keeps small misses on low stats from being punished harshly (30 for a 20 is 83%, not 50%).
+  var LEEWAY = 40;
   function accuracy(guess, actual) {
-    return Math.max(0, 1 - Math.abs(guess - actual) / actual) * 100;
+    return Math.max(0, 1 - Math.abs(guess - actual) / (actual + LEEWAY)) * 100;
   }
   function average(list) { return list.reduce(function (a, b) { return a + b; }, 0) / list.length; }
   function tier(pct) { return pct >= 90 ? '🟩' : pct >= 70 ? '🟨' : pct >= 40 ? '🟧' : '🟥'; }
@@ -180,6 +182,7 @@
     });
     $('shareText').textContent = shareText();
     tick();    if (window.Statdle) window.Statdle.refresh();
+    if (window.Percentile) window.Percentile.refresh();
   }
 
   // ---- Countdown to the next puzzle (and reload when the date rolls over) --

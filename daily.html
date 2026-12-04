@@ -41,7 +41,7 @@
   <main>
     <p class="eyebrow" id="dayLabel"> </p>
     <h1>Daily Stat Challenge</h1>
-    <p class="lede">Six Pokemon, one stat each. Guess every value &mdash; your score is your average accuracy out of 100. Everyone gets the same six today.</p>
+    <p class="lede">Six Pokemon, one stat each. Guess every value &mdash; your score is your average accuracy out of 100 (being 10 off on a low stat costs about the same as being 20 off on a high one). Everyone gets the same six today.</p>
 
     <div class="dots" id="dots" aria-label="Round progress"></div>
 
@@ -69,6 +69,7 @@
     <section id="final" hidden>
       <p class="score-label">Today&rsquo;s score</p>
       <p class="score"><span id="score">0</span><small>/100</small></p>
+      <p class="percentile" data-pct-game="challenge"></p>
       <table class="results breakdown" aria-label="Breakdown">
         <thead><tr><th></th><th scope="col">Pokemon</th><th scope="col">Actual</th><th scope="col">Guess</th><th scope="col">Accuracy</th></tr></thead>
         <tbody id="breakdown"></tbody>
@@ -93,6 +94,9 @@
   <script src="data.js"></script>
   <script src="pokecore.js"></script>
   <script src="daily.js"></script>
+  <script src="statdle-config.js"></script>
+  <script src="percentile-baseline.js"></script>
+  <script src="percentile.js"></script>
   <script src="statdle.js" data-current="challenge"></script>
 </body>
 

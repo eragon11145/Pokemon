@@ -527,3 +527,9 @@ body:has(main.wide) .site-header { max-width: 860px; }
 .btn { display: inline-block; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 700; text-decoration: none; text-align: center; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .sd-go { display: block; margin: 0 0 14px; font-size: 1.05rem; }
+
+/* ---- Percentiles ---- */
+.percentile { text-align: center; font-weight: 700; margin: 0 0 8px; color: var(--accent); }
+.percentile.small { text-align: left; font-size: .8rem; margin: 0 0 6px; }
+.percentile.est { color: var(--muted); font-weight: 600; }
+.percentile:empty { display: none; }
