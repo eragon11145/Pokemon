@@ -33,7 +33,6 @@ const POKEMON_TYPES = {
   "Ekans":["Poison"],
   "Arbok":["Poison"],
   "Pikachu":["Electric"],
-  "Alolan Pikachu":["Electric"],
   "Raichu":["Electric"],
   "Alolan Raichu":["Electric","Psychic"],
   "Mega Raichu X":["Electric"],
