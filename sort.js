@@ -93,7 +93,7 @@
       return t && Array.isArray(t.ok) ? { ok: t.ok, order: Array.isArray(t.order) ? t.order : null } : null;
     }).filter(Boolean).slice(0, MAX_TRIES);
   }
-  function persist() { save(SAVE_KEY, { v: 2, date: today, order: order.map(function (p) { return p.name; }), tries: history }); }
+  function persist() { save(SAVE_KEY, { v: 2, date: today, order: order.map(function (p) { return p.name; }), tries: history });  if (window.Account) window.Account.push(); }
   function correctMap(ord) { return ord.map(function (p, i) { return p === puz.solution[i]; }); }
   function lastCorrect() { return history.length ? history[history.length - 1].ok : null; }
   // A Pokémon that was in the right spot on the last submit is locked there for good.
@@ -279,6 +279,7 @@
     $('shareText').textContent = shareText();
     tick();    if (window.Statdle) window.Statdle.refresh();
     if (window.Percentile) window.Percentile.refresh();
+    if (window.Account) window.Account.push();
   }
 
   var timer = null;

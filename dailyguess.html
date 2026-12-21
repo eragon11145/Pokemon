@@ -41,7 +41,7 @@
   <main>
     <p class="eyebrow" id="dayLabel"> </p>
     <h1>Daily Guess</h1>
-    <p class="lede">Who&rsquo;s that Pok&eacute;mon? You start with one clue. Every wrong guess (or skip) reveals the next: six base stats, then its types, then its abilities. The fewer clues you need, the higher your score.</p>
+    <p class="lede">Who&rsquo;s that Pok&eacute;mon? You start with one clue (and the base stat total). Every wrong guess (or skip) reveals the next: six base stats, then its types, then its abilities. The fewer clues you need, the higher your score.</p>
 
     <section id="play">
       <p id="clueCount" class="clue-count"> </p>
@@ -53,6 +53,7 @@
         <div class="stat-row" id="row-4" data-label="Sp. Def" data-value="?"><div class="stat-track"><div class="SDFBar" id="bar-4"><p> </p></div></div></div>
         <div class="stat-row" id="row-5" data-label="Speed" data-value="?"><div class="stat-track"><div class="SPDBar" id="bar-5"><p> </p></div></div></div>
       </section>
+      <p id="bst" class="bst"> </p>
       <div class="clue-rows">
         <div class="clue-row"><span class="clue-label">Type</span><span id="typeChips" class="chips"></span></div>
         <div class="clue-row"><span class="clue-label">Abilities</span><span id="abilityChips" class="chips"></span></div>
@@ -97,6 +98,7 @@
   <script src="statdle-config.js"></script>
   <script src="percentile-baseline.js"></script>
   <script src="percentile.js"></script>
+  <script src="account.js"></script>
   <script src="statdle.js" data-current="guess"></script>
   <script src="analytics.js"></script>
 </body>

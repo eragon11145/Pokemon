@@ -63,7 +63,9 @@
     if (!API) return Promise.resolve();
     var flag = 'pokePctSent-' + game + '-' + key;
     try { if (localStorage.getItem(flag)) return Promise.resolve(); } catch (e) { /* ignore */ }
-    return fetch(API + '/submit', { method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true,
+    var headers = { 'content-type': 'application/json' };
+    if (window.Account && window.Account.token()) headers.authorization = 'Bearer ' + window.Account.token(); // signed in: counted once across devices
+    return fetch(API + '/submit', { method: 'POST', headers: headers, keepalive: true,
       body: JSON.stringify({ game: game, date: key, score: score, id: playerId() }) })
       .then(function (r) { if (r.ok) store(flag, '1'); }).catch(function () { /* offline: try again next time */ });
   }

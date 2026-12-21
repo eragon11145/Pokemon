@@ -63,6 +63,7 @@
       if (g.id === current) chip.setAttribute('aria-current', 'page');
       strip.appendChild(chip);
     });
+    if (window.Account) window.Account.mount(strip);
     if (c !== null) strip.appendChild(link('Combined ' + c + '/100 — see Statdle', 'statdle.html', 'sd-total'));
     else {
       // After finishing this game, point at the next unfinished one
@@ -124,6 +125,7 @@
     });
     root.appendChild(hist);
     root.appendChild(el('p', 'bar-help', 'Your Statdle score is the average of your three daily scores. A day counts toward your streak once all three are finished.'));
+    if (window.Account && window.Account.enabled) { var ap = el('p', 'acct-line'); window.Account.mount(ap); root.appendChild(ap); }
     if (window.Percentile) window.Percentile.refresh();
   }
 

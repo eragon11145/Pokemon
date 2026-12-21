@@ -60,8 +60,8 @@
     return Math.max(0, 1 - Math.abs(guess - actual) / (actual + LEEWAY)) * 100;
   }
   function average(list) { return list.reduce(function (a, b) { return a + b; }, 0) / list.length; }
-  function tier(pct) { return pct >= 90 ? '🟩' : pct >= 70 ? '🟨' : pct >= 40 ? '🟧' : '🟥'; }
-  function tierClass(pct) { return pct >= 90 ? 't-great' : pct >= 70 ? 't-good' : pct >= 40 ? 't-meh' : 't-bad'; }
+  function tier(pct) { return pct >= 100 ? '🟪' : pct >= 90 ? '🟩' : pct >= 70 ? '🟨' : pct >= 40 ? '🟧' : '🟥'; }
+  function tierClass(pct) { return pct >= 100 ? 't-perfect' : pct >= 90 ? 't-great' : pct >= 70 ? 't-good' : pct >= 40 ? 't-meh' : 't-bad'; }
 
   // ---- Storage (best effort: the game still works if it is blocked) --------
   function load(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
@@ -79,7 +79,7 @@
 
   function accuracies() { return guesses.map(function (g, i) { return accuracy(g, puzzle[i].stats[i]); }); }
   function finalScore() { return Math.round(average(accuracies())); }
-  function persist() { save(SAVE_KEY, { date: today, guesses: guesses }); }
+  function persist() { save(SAVE_KEY, { date: today, guesses: guesses });  if (window.Account) window.Account.push(); }
 
   // ---- Rendering -----------------------------------------------------------
   function renderDots() {
@@ -183,6 +183,7 @@
     $('shareText').textContent = shareText();
     tick();    if (window.Statdle) window.Statdle.refresh();
     if (window.Percentile) window.Percentile.refresh();
+    if (window.Account) window.Account.push();
   }
 
   // ---- Countdown to the next puzzle (and reload when the date rolls over) --

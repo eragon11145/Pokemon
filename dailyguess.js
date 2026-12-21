@@ -66,7 +66,7 @@
   if (saved && saved.date === today && Array.isArray(saved.steps)) steps = saved.steps.slice(0, N);
   function solved() { return steps.length > 0 && steps[steps.length - 1].ok === true; }
   function over() { return solved() || steps.length >= N; }
-  function persist() { save(SAVE_KEY, { date: today, steps: steps }); }
+  function persist() { save(SAVE_KEY, { date: today, steps: steps });  if (window.Account) window.Account.push(); }
   function shown() { return over() ? N : steps.length + 1; } // how many clues are visible right now
 
   // ---- Rendering -----------------------------------------------------------
@@ -86,6 +86,7 @@
       bar.firstElementChild.textContent = on ? STAT_NAMES[i] + ': ' + v : ' ';
       $('row-' + i).setAttribute('data-value', on ? v : '?');
     }
+    $('bst').textContent = 'Base stat total: ' + secret.total;
     var tc = $('typeChips'), ac = $('abilityChips');
     tc.textContent = ''; ac.textContent = '';
     var typeCount = (secret.types || []).length, abilityCount = clues.filter(function (c) { return c.kind === 'ability'; }).length;
@@ -152,6 +153,7 @@
     tick();
     if (window.Statdle) window.Statdle.refresh();
     if (window.Percentile) window.Percentile.refresh();
+    if (window.Account) window.Account.push();
   }
   function copyShare() {
     var btn = $('shareBtn');
