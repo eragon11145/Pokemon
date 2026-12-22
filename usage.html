@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Usage Showdown: Higher or Lower</title>
+  <!-- theme.js swaps this between modern.css (default) and style.css (the original look) -->
+  <link id="theme-css" href="modern.css" rel="stylesheet" type="text/css" />
+  <script src="theme.js"></script>
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+  <link rel="manifest" href="/site.webmanifest">
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="dropdown">
+      <button class="dropbtn" type="button">This Project</button>
+      <div class="dropdown-content">
+        <a href="index.html">Pokemon Stat Game</a>
+        <a href="compare.html">Comparison Game</a>
+        <a href="guess.html">Match the Pokemon with the Stat!</a>
+        <a href="https://eragon11145.github.io/Wordle-Answers/">Wordle Answers [RETIRED]</a>
+        <a href="https://eragon11145.github.io/Teams/">VGC Randomizer</a>
+        <a href="Competitive.html">Timed Mode!</a>
+        <a href="daily.html">Daily Challenge</a>
+        <a href="sort.html">Daily Sort</a>
+        <a href="dailyguess.html">Daily Guess</a>
+        <a href="statdle.html">Statdle (all 3 dailies)</a>
+        <a href="dou.html">Damage Game: DOU</a>
+        <a href="trivia.html">Pokemon Trivia</a>
+        <a href="usage.html">Usage: Higher or Lower</a>
+        <a href="calculator.html">Stat Calculator</a>
+        <a href="reversecalculator.html">IV Calculator</a>
+      </div>
+    </div>
+    <button id="themeToggle" class="theme-toggle" type="button">Switch to classic style</button>
+  </header>
+
+  <main>
+    <span class="eyebrow">Higher or Lower</span>
+    <h1>Usage Showdown</h1>
+    <p class="lede">Which Pok&eacute;mon showed up on more VGC tournament teams? You see one Pok&eacute;mon&rsquo;s usage in a format or at an event &mdash; guess whether the next one had <strong>higher</strong> or <strong>lower</strong> usage. One wrong answer ends your streak.</p>
+
+    <section class="options" aria-label="Game options">
+      <label class="opt"><span>Mode:</span>
+        <select id="mode">
+          <option value="regular" selected>Regular (any two Pok&eacute;mon)</option>
+          <option value="hard">Hard (similar usage rank)</option>
+        </select>
+      </label>
+      <label class="opt"><span>Format:</span>
+        <select id="scope"></select>
+      </label>
+      <button type="button" id="btnStart" class="primary">Start</button>
+    </section>
+    <p id="bestLine" class="stat-line"> </p>
+
+    <section id="game" hidden>
+      <p id="context" class="usage-context"> </p>
+      <div class="usage-duel">
+        <article class="usage-card" id="cardA">
+          <h2 class="u-name" id="nameA"> </h2>
+          <p class="u-types" id="typesA"></p>
+          <p class="u-pct" id="pctA"> </p>
+          <p class="u-sub" id="subA"> </p>
+        </article>
+        <span class="usage-vs" aria-hidden="true">vs</span>
+        <article class="usage-card" id="cardB">
+          <h2 class="u-name" id="nameB"> </h2>
+          <p class="u-types" id="typesB"></p>
+          <p class="u-pct" id="pctB">?</p>
+          <p class="u-sub" id="subB"> </p>
+        </article>
+      </div>
+      <p id="question" class="usage-question"> </p>
+      <section class="controls" id="guessControls">
+        <button type="button" id="btnHigher" class="primary">&#9650; Higher</button>
+        <button type="button" id="btnLower" class="primary">&#9660; Lower</button>
+      </section>
+      <section class="feedback" aria-live="polite">
+        <p id="message"> </p>
+        <button type="button" id="btnNext" class="primary" hidden>Next &rarr;</button>
+      </section>
+      <p id="streakLine" class="usage-streak"> </p>
+    </section>
+
+    <section id="over" hidden>
+      <p class="score-label">Game over</p>
+      <p class="score"><span id="finalStreak">0</span><small> in a row</small></p>
+      <p id="overNote" class="verdict"> </p>
+      <div class="share">
+        <pre id="shareText"></pre>
+        <button type="button" id="shareBtn" class="primary">Copy result</button>
+        <button type="button" id="btnAgain">Play again</button>
+      </div>
+    </section>
+
+    <footer>
+      <p>Created by eragon11145. Always a work in progress, contact me if you notice any bugs! (eragon11145 on discord, twitter, or youtube) </p>
+      <p class="credits">Usage = share of logged tournament teams that included the Pok&eacute;mon. Team data from <a href="https://vgchistory.com/data">VGC History</a>. &ldquo;Logged&rdquo; teams are the ones with team sheets recorded (often the Day&nbsp;2 or top-cut players), so older formats have smaller samples.</p>
+    </footer>
+  </main>
+
+  <script src="usage-data.js"></script>
+  <script src="usage.js"></script>
+  <script src="statdle-config.js"></script>
+  <script src="analytics.js"></script>
+</body>
+
+</html>
