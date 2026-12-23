@@ -157,3 +157,14 @@ button.danger { background: #dc2626; color: #fff; border-color: transparent; }
 
 #scope { max-width: 100%; width: 100%; }
 .options .opt:has(#scope) { flex: 1 1 100%; min-width: 0; max-width: 100%; }
+
+/* Usage Showdown: the two cards are buttons */
+button.usage-card { display: flex; flex-direction: column; align-items: center; gap: 4px; font: inherit; color: inherit; cursor: pointer; width: 100%; }
+button.usage-card:hover:not(:disabled) { border-color: var(--accent, #e8553d); transform: translateY(-1px); }
+button.usage-card:disabled { cursor: default; opacity: 1; }
+button.usage-card.dim { opacity: .6; }
+.usage-card .u-name { font-size: 1.15rem; font-weight: 700; margin: 0; }
+.usage-card .u-pct { display: block; font-size: 2.2rem; font-weight: 800; line-height: 1.1; }
+.usage-card .u-fmt { font-size: .85rem; font-weight: 600; color: var(--accent, #e8553d); }
+.usage-card .u-sub { display: block; }
+.usage-tip { text-align: center; margin: 6px 0; }

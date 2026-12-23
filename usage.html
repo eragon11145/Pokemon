@@ -42,16 +42,16 @@
   <main>
     <span class="eyebrow">Higher or Lower</span>
     <h1>Usage Showdown</h1>
-    <p class="lede">Which Pok&eacute;mon showed up on more VGC tournament teams? You see one Pok&eacute;mon&rsquo;s usage in a format or at an event &mdash; guess whether the next one had <strong>higher</strong> or <strong>lower</strong> usage. One wrong answer ends your streak.</p>
+    <p class="lede">Two Pok&eacute;mon from VGC formats and events, past and present. Click the one that showed up on a <strong>larger share of teams</strong> in its own format. Neither number is shown until you answer, and one wrong answer ends your streak.</p>
 
     <section class="options" aria-label="Game options">
       <label class="opt"><span>Mode:</span>
         <select id="mode">
-          <option value="regular" selected>Regular (any two Pok&eacute;mon)</option>
-          <option value="hard">Hard (similar usage rank)</option>
+          <option value="regular" selected>Regular (clearly different usage)</option>
+          <option value="hard">Hard (similar rank in their formats)</option>
         </select>
       </label>
-      <label class="opt"><span>Format:</span>
+      <label class="opt"><span>Compare:</span>
         <select id="scope"></select>
       </label>
       <button type="button" id="btnStart" class="primary">Start</button>
@@ -59,27 +59,25 @@
     <p id="bestLine" class="stat-line"> </p>
 
     <section id="game" hidden>
-      <p id="context" class="usage-context"> </p>
+      <p id="question" class="usage-question">Which had the higher usage?</p>
       <div class="usage-duel">
-        <article class="usage-card" id="cardA">
-          <h2 class="u-name" id="nameA"> </h2>
-          <p class="u-types" id="typesA"></p>
-          <p class="u-pct" id="pctA"> </p>
-          <p class="u-sub" id="subA"> </p>
-        </article>
+        <button type="button" class="usage-card" id="cardA" aria-label="First Pokemon">
+          <span class="u-name" id="nameA"> </span>
+          <span class="u-types" id="typesA"></span>
+          <span class="u-fmt" id="fmtA"> </span>
+          <span class="u-pct" id="pctA">?</span>
+          <span class="u-sub" id="subA"> </span>
+        </button>
         <span class="usage-vs" aria-hidden="true">vs</span>
-        <article class="usage-card" id="cardB">
-          <h2 class="u-name" id="nameB"> </h2>
-          <p class="u-types" id="typesB"></p>
-          <p class="u-pct" id="pctB">?</p>
-          <p class="u-sub" id="subB"> </p>
-        </article>
+        <button type="button" class="usage-card" id="cardB" aria-label="Second Pokemon">
+          <span class="u-name" id="nameB"> </span>
+          <span class="u-types" id="typesB"></span>
+          <span class="u-fmt" id="fmtB"> </span>
+          <span class="u-pct" id="pctB">?</span>
+          <span class="u-sub" id="subB"> </span>
+        </button>
       </div>
-      <p id="question" class="usage-question"> </p>
-      <section class="controls" id="guessControls">
-        <button type="button" id="btnHigher" class="primary">&#9650; Higher</button>
-        <button type="button" id="btnLower" class="primary">&#9660; Lower</button>
-      </section>
+      <p class="bar-help usage-tip">Click a card (or press &larr; / &rarr;) to choose.</p>
       <section class="feedback" aria-live="polite">
         <p id="message"> </p>
         <button type="button" id="btnNext" class="primary" hidden>Next &rarr;</button>
