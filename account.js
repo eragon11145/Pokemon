@@ -24,8 +24,9 @@
   function today() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 
   function readLocal() {
-    var data = { history: {}, state: {} };
+    var data = { history: {}, state: {}, archive: {} }, arch = load('pokeArchive') || {};
     PLAY.forEach(function (g) {
+      data.archive[g] = arch[g] || {};
       data.history[g] = load(KEYS[g].hist) || {};
       var st = load(KEYS[g].state);
       if (st && typeof st === 'object') data.state[g] = st;
@@ -42,21 +43,24 @@
   }
   // Writes merged data into localStorage; returns the list of games whose saved game for today changed.
   function apply(data) {
-    var changedToday = [], now = readLocal();
+    var changedToday = [], now = readLocal(), arch = {};
     PLAY.forEach(function (g) {
       var merged = Object.assign({}, now.history[g], (data.history || {})[g] || {}); // a score finished while the request was in flight is kept
       save(KEYS[g].hist, merged);
+      arch[g] = Object.assign({}, now.archive[g], (data.archive || {})[g] || {});
       var server = (data.state || {})[g];
       if (serverIsAhead(g, server, now.state[g])) {
         save(KEYS[g].state, server);
         if (server.date === today()) changedToday.push(g);
       }
     });
+    save('pokeArchive', arch);
     return changedToday;
   }
   function afterApply(changedToday, allowReload) {
     if (window.Statdle) window.Statdle.refresh();
     if (window.Percentile) window.Percentile.refresh();
+    if (window.ArchiveList) window.ArchiveList.refresh();
     refreshChips();
     var current = pageGame();
     if (allowReload && current && changedToday.indexOf(current) !== -1) {

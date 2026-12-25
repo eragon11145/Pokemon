@@ -60,13 +60,15 @@
   function average(l) { return l.reduce(function (a, b) { return a + b; }, 0) / l.length; }
 
   // ---- State ---------------------------------------------------------------
-  var today = dateKey(), secret = makePuzzle(today), clues = buildClues(secret), N = clues.length;
+  var AR = window.ArchiveMode ? window.ArchiveMode.playDate('guess') : null; // set when playing a past day from the archive
+  var today = AR || dateKey(), secret = makePuzzle(today), clues = buildClues(secret), N = clues.length;
   var steps = []; // one entry per guess/skip: { name } for a guess, { skip: true } for a skip; { name, ok: true } for the winning guess
-  var saved = load(SAVE_KEY);
+  var STATE_KEY = AR ? window.ArchiveMode.stateKey('guess', AR) : SAVE_KEY;
+  var saved = load(STATE_KEY);
   if (saved && saved.date === today && Array.isArray(saved.steps)) steps = saved.steps.slice(0, N);
   function solved() { return steps.length > 0 && steps[steps.length - 1].ok === true; }
   function over() { return solved() || steps.length >= N; }
-  function persist() { save(SAVE_KEY, { date: today, steps: steps });  if (window.Account) window.Account.push(); }
+  function persist() { save(STATE_KEY, { date: today, steps: steps });  if (window.Account && !AR) window.Account.push(); }
   function shown() { return over() ? N : steps.length + 1; } // how many clues are visible right now
 
   // ---- Rendering -----------------------------------------------------------
@@ -121,7 +123,7 @@
   function shareText() {
     var cells = [];
     for (var k = 0; k < N; k++) cells.push(k < steps.length ? (steps[k].ok ? '🟩' : '⬛') : '⬜');
-    return 'Pokémon Daily Guess #' + dayNumber(today) + ' (' + today + ')\n' + finalScore() + '/100  ' + (solved() ? 'clue ' + steps.length + ' of ' + N : 'not solved') + '\n' + cells.join('') + '\n' +
+    return 'Pokémon Daily Guess #' + dayNumber(today) + ' (' + today + (AR ? ', archive' : '') + ')\n' + finalScore() + '/100  ' + (solved() ? 'clue ' + steps.length + ' of ' + N : 'not solved') + '\n' + cells.join('') + '\n' +
       location.href.split('?')[0].replace(/[^/]*$/, 'dailyguess.html');
   }
   var timer = null;
@@ -141,7 +143,8 @@
     $('verdict').textContent = solved() ? 'It was ' + secret.name + '! Solved with clue ' + steps.length + ' of ' + N + '.' : 'Out of clues — it was ' + secret.name + '.';
     setMessage(' ');
     var h = load(HIST_KEY) || {};
-    if (h[today] === undefined) { h[today] = s; save(HIST_KEY, h); }
+    if (AR) window.ArchiveMode.recordScore('guess', today, s);
+    else if (h[today] === undefined) { h[today] = s; save(HIST_KEY, h); }
     var keys = Object.keys(h).sort(), scores = keys.map(function (k) { return h[k]; });
     var streak = 0, k = h[today] !== undefined ? today : previousKey(today);
     while (h[k] !== undefined) { streak++; k = previousKey(k); }
@@ -150,6 +153,7 @@
     $('statBest').textContent = Math.max.apply(null, scores);
     $('statStreak').textContent = streak;
     $('shareText').textContent = shareText();
+    if (AR) return;
     tick();
     if (window.Statdle) window.Statdle.refresh();
     if (window.Percentile) window.Percentile.refresh();
@@ -194,6 +198,7 @@
   $('answer').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); guess($('answer').value); } });
   $('shareBtn').addEventListener('click', copyShare);
   $('dayLabel').textContent = 'Daily Guess #' + dayNumber(today) + ' · ' + today;
+  if (AR) window.ArchiveMode.setup('guess', AR);
   if (over()) showFinal(); else { render(); $('answer').focus(); }
 
   window.DailyGuess = { makePuzzle: makePuzzle, buildClues: buildClues, scoreFor: scoreFor, dateKey: dateKey, dayNumber: dayNumber,

@@ -68,10 +68,12 @@
   function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore */ } }
 
   // ---- State ---------------------------------------------------------------
-  var today = dateKey();
+  var AR = window.ArchiveMode ? window.ArchiveMode.playDate('challenge') : null; // set when playing a past day from the archive
+  var today = AR || dateKey();
+  var STATE_KEY = AR ? window.ArchiveMode.stateKey('challenge', AR) : SAVE_KEY;
   var puzzle = makePuzzle(today);
   var guesses = [];
-  var saved = load(SAVE_KEY);
+  var saved = load(STATE_KEY);
   if (saved && saved.date === today && Array.isArray(saved.guesses)) {
     guesses = saved.guesses.filter(function (g) { return typeof g === 'number'; }).slice(0, 6);
   }
@@ -79,7 +81,7 @@
 
   function accuracies() { return guesses.map(function (g, i) { return accuracy(g, puzzle[i].stats[i]); }); }
   function finalScore() { return Math.round(average(accuracies())); }
-  function persist() { save(SAVE_KEY, { date: today, guesses: guesses });  if (window.Account) window.Account.push(); }
+  function persist() { save(STATE_KEY, { date: today, guesses: guesses });  if (window.Account && !AR) window.Account.push(); }
 
   // ---- Rendering -----------------------------------------------------------
   function renderDots() {
@@ -148,7 +150,7 @@
   }
 
   function shareText() {
-    return 'Pokémon Stat Daily #' + dayNumber(today) + ' (' + today + ')\n' +
+    return 'Pokémon Stat Daily #' + dayNumber(today) + ' (' + today + (AR ? ', archive' : '') + ')\n' +
       finalScore() + '/100  ' + accuracies().map(tier).join('') + '\n' + location.href.split('?')[0].replace(/[^/]*$/, 'daily.html');
   }
 
@@ -160,7 +162,8 @@
     $('score').textContent = score;
 
     var history = load(HIST_KEY) || {};
-    if (history[today] === undefined) { history[today] = score; save(HIST_KEY, history); }
+    if (AR) window.ArchiveMode.recordScore('challenge', today, score);
+    else if (history[today] === undefined) { history[today] = score; save(HIST_KEY, history); }
     var h = histStats(history);
     $('statPlayed').textContent = h.played;
     $('statAvg').textContent = h.avg;
@@ -181,6 +184,7 @@
       body.appendChild(tr);
     });
     $('shareText').textContent = shareText();
+    if (AR) return;
     tick();    if (window.Statdle) window.Statdle.refresh();
     if (window.Percentile) window.Percentile.refresh();
     if (window.Account) window.Account.push();
@@ -229,6 +233,7 @@
   $('shareBtn').addEventListener('click', copyShare);
 
   $('dayLabel').textContent = 'Daily Challenge #' + dayNumber(today) + ' · ' + today;
+  if (AR) window.ArchiveMode.setup('challenge', AR);
   if (guesses.length >= 6) showFinal();
   else if (guesses.length > 0) showRound(); // resume where they left off
   else showRound();

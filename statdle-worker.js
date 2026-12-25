@@ -60,9 +60,12 @@ const CLEAN = {
 };
 const progress = (game, s) => (game === 'challenge' ? s.guesses.length : game === 'sort' ? s.tries.length : s.steps.length);
 function cleanData(d) {
-  const out = { history: {}, state: {} };
+  const out = { history: {}, state: {}, archive: {} };
   for (const g of PLAY) {
     out.history[g] = {};
+    out.archive[g] = {};
+    const ar = d && d.archive && d.archive[g];
+    if (ar && typeof ar === 'object') for (const [k, v] of Object.entries(ar).slice(0, 1500)) if (isDate(k) && int(v, 0, 100)) out.archive[g][k] = v;
     const h = d && d.history && d.history[g];
     if (h && typeof h === 'object') for (const [k, v] of Object.entries(h).slice(0, 1500)) if (isDate(k) && int(v, 0, 100)) out.history[g][k] = v;
     const st = d && d.state && d.state[g];
@@ -72,9 +75,10 @@ function cleanData(d) {
 }
 // Scores are final once recorded, so the stored value wins. For today's saved game, the later date wins, then whichever has more progress.
 function mergeData(stored, incoming) {
-  const a = cleanData(stored), b = cleanData(incoming), out = { history: {}, state: {} };
+  const a = cleanData(stored), b = cleanData(incoming), out = { history: {}, state: {}, archive: {} };
   for (const g of PLAY) {
     out.history[g] = Object.assign({}, b.history[g], a.history[g]);
+    out.archive[g] = Object.assign({}, b.archive[g], a.archive[g]);
     const sa = a.state[g], sb = b.state[g];
     let pick = sa || sb;
     if (sa && sb) pick = sb.date > sa.date ? sb : sb.date < sa.date ? sa : (progress(g, sb) > progress(g, sa) ? sb : sa);

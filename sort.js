@@ -79,11 +79,13 @@
   function average(l) { return l.reduce(function (a, b) { return a + b; }, 0) / l.length; }
 
   // ---- State ---------------------------------------------------------------
-  var today = dateKey(), puz = makePuzzle(today);
+  var AR = window.ArchiveMode ? window.ArchiveMode.playDate('sort') : null; // set when playing a past day from the archive
+  var today = AR || dateKey(), puz = makePuzzle(today);
+  var STATE_KEY = AR ? window.ArchiveMode.stateKey('sort', AR) : SAVE_KEY;
   var order = puz.start.slice();        // what's on screen right now
   var history = [];                     // per try: array of 10 booleans (right spot?)
   var done = false, items = [];
-  var saved = load(SAVE_KEY);
+  var saved = load(STATE_KEY);
   if (saved && saved.v === 2 && saved.date === today && Array.isArray(saved.tries)) {
     var byName = {}; POOL.forEach(function (p) { byName[p.name] = p; });
     var restored = (saved.order || []).map(function (n) { return byName[n]; });
@@ -93,7 +95,7 @@
       return t && Array.isArray(t.ok) ? { ok: t.ok, order: Array.isArray(t.order) ? t.order : null } : null;
     }).filter(Boolean).slice(0, MAX_TRIES);
   }
-  function persist() { save(SAVE_KEY, { v: 2, date: today, order: order.map(function (p) { return p.name; }), tries: history });  if (window.Account) window.Account.push(); }
+  function persist() { save(STATE_KEY, { v: 2, date: today, order: order.map(function (p) { return p.name; }), tries: history });  if (window.Account && !AR) window.Account.push(); }
   function correctMap(ord) { return ord.map(function (p, i) { return p === puz.solution[i]; }); }
   function lastCorrect() { return history.length ? history[history.length - 1].ok : null; }
   // A Pokémon that was in the right spot on the last submit is locked there for good.
@@ -239,7 +241,7 @@
   function finalScore() { return scoreHistory(history.map(function (t) { return t.ok; })).total; }
   function shareText() {
     var rows = history.map(function (t) { return t.ok.map(function (x) { return x ? '🟩' : '⬛'; }).join(''); }).join('\n');
-    return 'Pokémon Daily Sort #' + dayNumber(today) + ' (' + STATS[puz.stat] + ')\n' + finalScore() + '/100  ' + history.length + '/' + MAX_TRIES + '\n' + rows + '\n' +
+    return 'Pokémon Daily Sort #' + dayNumber(today) + ' (' + STATS[puz.stat] + (AR ? ', archive' : '') + ')\n' + finalScore() + '/100  ' + history.length + '/' + MAX_TRIES + '\n' + rows + '\n' +
       location.href.split('?')[0].replace(/[^/]*$/, 'sort.html');
   }
   function finish() {
@@ -268,7 +270,8 @@
     $('scoreBreakdown').textContent = parts.join('\n');
     $('verdict').textContent = solved ? 'Solved in ' + history.length + (history.length === 1 ? ' try!' : ' tries!') : 'Not quite — the correct order is shown above.';
     var h = load(HIST_KEY) || {};
-    if (h[today] === undefined) { h[today] = s; save(HIST_KEY, h); }
+    if (AR) window.ArchiveMode.recordScore('sort', today, s);
+    else if (h[today] === undefined) { h[today] = s; save(HIST_KEY, h); }
     var keys = Object.keys(h).sort(), scores = keys.map(function (k) { return h[k]; });
     var streak = 0, k = h[today] !== undefined ? today : previousKey(today);
     while (h[k] !== undefined) { streak++; k = previousKey(k); }
@@ -277,6 +280,7 @@
     $('statBest').textContent = Math.max.apply(null, scores);
     $('statStreak').textContent = streak;
     $('shareText').textContent = shareText();
+    if (AR) return;
     tick();    if (window.Statdle) window.Statdle.refresh();
     if (window.Percentile) window.Percentile.refresh();
     if (window.Account) window.Account.push();
@@ -299,7 +303,8 @@
 
   // ---- Start ---------------------------------------------------------------
   $('dayLabel').textContent = 'Daily Sort #' + dayNumber(today) + ' · ' + today;
-  $('lede').textContent = 'Ten Pokémon, one stat: put them in order by base ' + STATS[puz.stat] + '. Everyone gets the same ten today.';
+  if (AR) window.ArchiveMode.setup('sort', AR);
+  $('lede').textContent = 'Ten Pokémon, one stat: put them in order by base ' + STATS[puz.stat] + '. Everyone gets the same ten ' + (AR ? 'that day' : 'today') + '.';
   $('topEnd').textContent = '▲ Highest ' + STATS[puz.stat] + ' at the top';
   $('bottomEnd').textContent = '▼ Lowest at the bottom';
   build();
